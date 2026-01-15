@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { LayoutDashboard, Wallet, Users, GraduationCap, LogOut } from 'lucide-react';
+import { LayoutDashboard, Wallet, Users, GraduationCap, LogOut, Clock, BarChart3, Download } from 'lucide-react';
+import { generateMonthlyReport } from '../utils/pdfGenerator';
 
 function StatCard({ icon: Icon, label, value, trend }) {
     return (
@@ -20,6 +22,7 @@ function StatCard({ icon: Icon, label, value, trend }) {
 
 export default function Layout({ children }) {
     const { students, logout } = useApp();
+    const [showStats, setShowStats] = useState(false);
 
     const totalStudents = students.length;
 
@@ -43,52 +46,160 @@ export default function Layout({ children }) {
     return (
         <div className="container">
             <div className="glass-panel" style={{ height: '100%', padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem', paddingLeft: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', paddingLeft: '0.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <div style={{ background: 'linear-gradient(135deg, var(--color-brand-600), var(--color-brand-400))', padding: '0.5rem', borderRadius: '0.5rem' }}>
                             <GraduationCap size={24} color="white" />
                         </div>
                         <h1 style={{ fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.025em' }}>TutorFlow</h1>
                     </div>
-                    <button
-                        onClick={logout}
-                        className="btn"
-                        style={{
-                            background: 'var(--color-bg-secondary)',
-                            border: '1px solid var(--color-border-subtle)',
-                            padding: '0.5rem',
-                            color: 'var(--color-text-muted)',
-                            minHeight: 'auto'
-                        }}
-                        title="Wyloguj się"
-                    >
-                        <LogOut size={20} />
-                    </button>
+
+                    <div style={{ display: 'flex', gap: '0.75rem' }}>
+                        <button
+                            onClick={() => setShowStats(!showStats)}
+                            className="btn btn-secondary"
+                            style={{
+                                padding: '0.5rem 1rem',
+                                fontSize: '0.875rem',
+                                background: showStats ? 'var(--color-brand-500)' : undefined,
+                                borderColor: showStats ? 'var(--color-brand-500)' : undefined,
+                                color: showStats ? 'white' : undefined
+                            }}
+                        >
+                            <LayoutDashboard size={18} />
+                            {showStats ? 'Ukryj' : 'Podsumowanie'}
+                        </button>
+
+                        <button
+                            onClick={logout}
+                            className="btn"
+                            style={{
+                                background: 'var(--color-bg-secondary)',
+                                border: '1px solid var(--color-border-subtle)',
+                                padding: '0.5rem',
+                                color: 'var(--color-text-muted)',
+                                minHeight: 'auto'
+                            }}
+                            title="Wyloguj się"
+                        >
+                            <LogOut size={20} />
+                        </button>
+                    </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', width: '100%' }}>
-                    <StatCard
-                        icon={Users}
-                        label="Aktywni Uczniowie"
-                        value={totalStudents}
-                        trend="Razem"
-                    />
-                    <StatCard
-                        icon={LayoutDashboard}
-                        label="Godziny / Tydzień"
-                        value={`${totalWeeklyHours}h`}
-                        trend="Stałe zajęcia"
-                    />
-                    <StatCard
-                        icon={Wallet}
-                        label="Do Zapłaty (Razem)"
-                        value={`${totalUnpaidAmount} PLN`}
-                        trend="Suma zaległości"
-                    />
-                </div>
+                {showStats && (
+                    <div style={{ animation: 'slideInUp 0.3s ease-out' }}>
+                        {/* Summary Cards */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', width: '100%', marginBottom: '2rem' }}>
+                            <StatCard
+                                icon={Users}
+                                label="Aktywni Uczniowie"
+                                value={totalStudents}
+                                trend="Razem"
+                            />
+                            <StatCard
+                                icon={Clock}
+                                label="Godziny / Tydzień"
+                                value={`${totalWeeklyHours}h`}
+                                trend="Stałe zajęcia"
+                            />
+                            <StatCard
+                                icon={Wallet}
+                                label="Do Zapłaty (Razem)"
+                                value={`${totalUnpaidAmount} PLN`}
+                                trend="Suma zaległości"
+                            />
+                        </div>
+
+                        {/* Global Monthly Charts */}
+                        <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)', background: 'rgba(15, 23, 42, 0.4)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                            <h3 style={{ fontSize: '1rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <BarChart3 size={18} color="var(--color-brand-400)" />
+                                Przychody Miesięczne
+                            </h3>
+
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                                {(() => {
+                                    // Calculate global stats
+                                    const stats = {};
+                                    students.forEach(s => {
+                                        s.lessons.forEach(l => {
+                                            const d = new Date(l.date);
+                                            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                                            if (!stats[key]) {
+                                                stats[key] = {
+                                                    totalEarnings: 0,
+                                                    totalHours: 0,
+                                                    monthName: d.toLocaleString('pl-PL', { month: 'long', year: 'numeric' })
+                                                };
+                                            }
+                                            stats[key].totalEarnings += (l.price || 0);
+                                            stats[key].totalHours += (l.duration || 0);
+                                        });
+                                    });
+
+                                    const monthlyStats = Object.entries(stats)
+                                        .map(([key, data]) => ({ key, ...data }))
+                                        .sort((a, b) => b.key.localeCompare(a.key));
+
+                                    const maxEarnings = Math.max(...monthlyStats.map(s => s.totalEarnings), 1);
+
+                                    if (monthlyStats.length === 0) {
+                                        return <p style={{ color: 'var(--color-text-dim)', textAlign: 'center', fontStyle: 'italic' }}>Brak danych o lekcjach.</p>;
+                                    }
+
+                                    return monthlyStats.map(stat => {
+                                        const percentage = (stat.totalEarnings / maxEarnings) * 100;
+                                        return (
+                                            <div key={stat.key} style={{ padding: '1rem', background: 'var(--color-bg-surface)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                                                    <div>
+                                                        <div style={{ fontWeight: 600, textTransform: 'capitalize' }}>{stat.monthName}</div>
+                                                        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>{parseFloat(stat.totalHours.toFixed(2))}h godzin</div>
+                                                    </div>
+                                                    <div style={{ textAlign: 'right' }}>
+                                                        <div style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-brand-400)' }}>
+                                                            {stat.totalEarnings} PLN
+                                                        </div>
+                                                        <button
+                                                            onClick={(e) => {
+                                                                const [year, month] = stat.key.split('-');
+                                                                generateMonthlyReport(students, year, month);
+                                                            }}
+                                                            className="btn btn-secondary"
+                                                            style={{
+                                                                padding: '0.3rem 0.6rem',
+                                                                fontSize: '0.75rem',
+                                                                gap: '0.3rem',
+                                                                marginLeft: 'auto',
+                                                                minHeight: 'auto'
+                                                            }}
+                                                        >
+                                                            <Download size={12} /> Raport
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                                                    <div style={{
+                                                        width: `${percentage}%`,
+                                                        height: '100%',
+                                                        background: 'linear-gradient(90deg, var(--color-brand-600), var(--color-brand-400))',
+                                                        borderRadius: '3px',
+                                                        transition: 'width 1s ease-out'
+                                                    }}></div>
+                                                </div>
+                                            </div>
+                                        );
+                                    });
+                                })()}
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
 
-            <main style={{ animation: 'slideInUp 0.5s ease-out' }}>
+            <main style={{ marginTop: '2rem', animation: 'fadeIn 0.5s' }}>
                 {children}
             </main>
         </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import AddLessonModal from './AddLessonModal';
-import { Plus, ChevronDown, Trash2, Calendar, CheckCircle2, XCircle, Users, Clock, BookOpen, FileCode, BarChart3, Banknote, Phone, FileText, Save, Info, Download } from 'lucide-react';
+import { Plus, ChevronDown, Trash2, Calendar, CheckCircle2, XCircle, Users, Clock, BookOpen, FileCode, BarChart3, Banknote, Phone, FileText, Save, Info, Download, CheckSquare, Square } from 'lucide-react';
 import { generateStudentReport } from '../utils/pdfGenerator';
 
 export default function StudentList() {
@@ -15,8 +15,19 @@ export default function StudentList() {
     const [isDirty, setIsDirty] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
 
+    // PDF Selection State
+    const [selectionMode, setSelectionMode] = useState(false);
+    const [selectedLessonIds, setSelectedLessonIds] = useState([]);
+    const [showStats, setShowStats] = useState(false);
+
     // Initialize edit form when tab changes or student expands
     useEffect(() => {
+        if (expandedStudent) {
+            setSelectionMode(false);
+            setSelectedLessonIds([]);
+            setShowStats(false);
+        }
+
         if (expandedStudent && activeTab === 'info') {
             const student = students.find(s => s.id === expandedStudent);
             if (student) {
@@ -244,20 +255,69 @@ export default function StudentList() {
 
                                         {activeTab === 'history' && (
                                             <>
-                                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                                                    {/* Selection Toggle */}
+                                                    <div>
+                                                        <button
+                                                            onClick={() => {
+                                                                setSelectionMode(!selectionMode);
+                                                                setSelectedLessonIds([]);
+                                                            }}
+                                                            className="btn btn-secondary"
+                                                            style={{ fontSize: '0.875rem', padding: '0.4rem 0.8rem', gap: '0.5rem' }}
+                                                        >
+                                                            {selectionMode ? <XCircle size={16} /> : <CheckSquare size={16} />}
+                                                            {selectionMode ? 'Anuluj wybór' : 'Wybierz lekcje'}
+                                                        </button>
+                                                    </div>
+
+                                                    {/* Export Button */}
                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
-                                                            generateStudentReport(student);
+                                                            let lessonsToExport = null;
+                                                            if (selectionMode && selectedLessonIds.length > 0) {
+                                                                lessonsToExport = student.lessons.filter(l => selectedLessonIds.includes(l.id));
+                                                            }
+                                                            generateStudentReport(student, lessonsToExport);
                                                         }}
                                                         className="btn btn-secondary"
-                                                        style={{ fontSize: '0.875rem', padding: '0.4rem 0.8rem', gap: '0.5rem' }}
+                                                        style={{
+                                                            fontSize: '0.875rem',
+                                                            padding: '0.4rem 0.8rem',
+                                                            gap: '0.5rem',
+                                                            background: (selectionMode && selectedLessonIds.length > 0) ? 'var(--color-brand-600)' : undefined,
+                                                            color: (selectionMode && selectedLessonIds.length > 0) ? 'white' : undefined,
+                                                            border: (selectionMode && selectedLessonIds.length > 0) ? 'none' : undefined
+                                                        }}
                                                         title="Pobierz raport PDF"
                                                     >
                                                         <FileText size={16} />
-                                                        Raport PDF
+                                                        {selectionMode && selectedLessonIds.length > 0
+                                                            ? `Generuj Raport (${selectedLessonIds.length})`
+                                                            : 'Raport PDF (Wszystkie)'}
                                                     </button>
                                                 </div>
+
+                                                {selectionMode && (
+                                                    <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem' }}>
+                                                        <button
+                                                            className="btn-text"
+                                                            style={{ fontSize: '0.8rem', color: 'var(--color-brand-400)' }}
+                                                            onClick={() => setSelectedLessonIds(student.lessons.map(l => l.id))}
+                                                        >
+                                                            Zaznacz wszystkie
+                                                        </button>
+                                                        <button
+                                                            className="btn-text"
+                                                            style={{ fontSize: '0.8rem', color: 'var(--color-text-dim)' }}
+                                                            onClick={() => setSelectedLessonIds([])}
+                                                        >
+                                                            Odznacz
+                                                        </button>
+                                                    </div>
+                                                )}
+
                                                 {student.lessons.length === 0 ? (
                                                     <div style={{ textAlign: 'center', padding: '2rem', border: '2px dashed var(--color-text-dim)', borderRadius: 'var(--radius-lg)', color: 'var(--color-text-dim)' }}>
                                                         <p style={{ fontSize: '0.875rem' }}>Brak historii lekcji.</p>
@@ -266,49 +326,78 @@ export default function StudentList() {
                                                     <div style={{ position: 'relative', paddingLeft: '1rem' }}>
                                                         <div style={{ position: 'absolute', left: '0', top: '0.5rem', bottom: '0.5rem', width: '2px', background: 'var(--color-bg-surface)' }}></div>
                                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                                            {student.lessons.map(lesson => (
-                                                                <div key={lesson.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', position: 'relative' }}>
-                                                                    <div style={{
-                                                                        flex: 1,
-                                                                        padding: '1rem',
-                                                                        background: 'var(--color-bg-surface)',
-                                                                        border: '1px solid rgba(255,255,255,0.05)',
-                                                                        borderRadius: 'var(--radius-md)',
-                                                                        boxShadow: 'var(--shadow-sm)'
-                                                                    }}>
-                                                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                                                {lesson.type === 'task' ? <FileCode size={16} color="var(--color-brand-400)" /> : <BookOpen size={16} color="var(--color-brand-400)" />}
-                                                                                <span style={{ fontWeight: 600, color: 'var(--color-text-main)' }}>{lesson.title || 'Korepetycje'}</span>
+                                                            {student.lessons.map(lesson => {
+                                                                const isSelected = selectedLessonIds.includes(lesson.id);
+                                                                return (
+                                                                    <div
+                                                                        key={lesson.id}
+                                                                        style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', position: 'relative', cursor: selectionMode ? 'pointer' : 'default' }}
+                                                                        onClick={() => {
+                                                                            if (selectionMode) {
+                                                                                if (isSelected) {
+                                                                                    setSelectedLessonIds(prev => prev.filter(id => id !== lesson.id));
+                                                                                } else {
+                                                                                    setSelectedLessonIds(prev => [...prev, lesson.id]);
+                                                                                }
+                                                                            }
+                                                                        }}
+                                                                    >
+                                                                        {selectionMode && (
+                                                                            <div style={{ paddingTop: '1rem', color: isSelected ? 'var(--color-brand-400)' : 'var(--color-text-dim)' }}>
+                                                                                {isSelected ? <CheckSquare size={20} /> : <Square size={20} />}
                                                                             </div>
-                                                                            <span style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                                                                                {lesson.date}
-                                                                            </span>
-                                                                        </div>
+                                                                        )}
 
-                                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem' }}>
-                                                                            <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-text-muted)', fontSize: '0.875rem', fontWeight: 500, background: 'rgba(255,255,255,0.05)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem' }}>
-                                                                                    <Clock size={14} />
-                                                                                    {lesson.duration || 1}h
+                                                                        <div style={{
+                                                                            flex: 1,
+                                                                            padding: '1rem',
+                                                                            background: isSelected ? 'rgba(14, 165, 233, 0.05)' : 'var(--color-bg-surface)',
+                                                                            border: isSelected ? '1px solid var(--color-brand-500)' : '1px solid rgba(255,255,255,0.05)',
+                                                                            borderRadius: 'var(--radius-md)',
+                                                                            boxShadow: 'var(--shadow-sm)',
+                                                                            transition: 'all 0.2s'
+                                                                        }}>
+                                                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                                                                    {lesson.type === 'task' ? <FileCode size={16} color="var(--color-brand-400)" /> : <BookOpen size={16} color="var(--color-brand-400)" />}
+                                                                                    <span style={{ fontWeight: 600, color: 'var(--color-text-main)' }}>{lesson.title || 'Korepetycje'}</span>
                                                                                 </div>
-                                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-text-main)', fontSize: '0.875rem', fontWeight: 500, background: 'rgba(56, 189, 248, 0.1)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
-                                                                                    <Banknote size={14} />
-                                                                                    {lesson.price || 0} PLN
-                                                                                </div>
+                                                                                <span style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                                                                    {lesson.date}
+                                                                                </span>
                                                                             </div>
 
-                                                                            <button
-                                                                                onClick={() => togglePaymentStatus(student.id, lesson.id)}
-                                                                                className={`badge ${lesson.isPaid ? 'badge-success' : 'badge-danger'}`}
-                                                                                style={{ cursor: 'pointer', transition: 'all 0.2s', padding: '0.375rem 0.75rem' }}
-                                                                            >
-                                                                                {lesson.isPaid ? 'Opłacone' : 'Nieopłacone'}
-                                                                            </button>
+                                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem' }}>
+                                                                                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-text-muted)', fontSize: '0.875rem', fontWeight: 500, background: 'rgba(255,255,255,0.05)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem' }}>
+                                                                                        <Clock size={14} />
+                                                                                        {lesson.duration || 1}h
+                                                                                    </div>
+                                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-text-main)', fontSize: '0.875rem', fontWeight: 500, background: 'rgba(56, 189, 248, 0.1)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
+                                                                                        <Banknote size={14} />
+                                                                                        {lesson.price || 0} PLN
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                <button
+                                                                                    onClick={(e) => {
+                                                                                        // Toggle payment only if NOT in selection mode (prevent conflict)
+                                                                                        if (!selectionMode) {
+                                                                                            e.stopPropagation(); // Only stop if handled
+                                                                                            togglePaymentStatus(student.id, lesson.id);
+                                                                                        }
+                                                                                    }}
+                                                                                    className={`badge ${lesson.isPaid ? 'badge-success' : 'badge-danger'}`}
+                                                                                    style={{ cursor: selectionMode ? 'pointer' : 'pointer', transition: 'all 0.2s', padding: '0.375rem 0.75rem', opacity: selectionMode ? 0.7 : 1 }}
+                                                                                    title={selectionMode ? "W trybie wyboru kliknięcie zaznacza lekcję" : "Zmień status płatności"}
+                                                                                >
+                                                                                    {lesson.isPaid ? 'Opłacone' : 'Nieopłacone'}
+                                                                                </button>
+                                                                            </div>
                                                                         </div>
                                                                     </div>
-                                                                </div>
-                                                            ))}
+                                                                )
+                                                            })}
                                                         </div>
                                                     </div>
                                                 )}
@@ -391,6 +480,80 @@ export default function StudentList() {
                                                             >
                                                                 Edytuj Dane
                                                             </button>
+                                                        </div>
+
+                                                        {/* STATS & CHARTS SECTION */}
+                                                        <div style={{ marginTop: '2rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1.5rem' }}>
+                                                            <button
+                                                                onClick={() => setShowStats(!showStats)}
+                                                                className="btn btn-secondary"
+                                                                style={{ width: '100%', justifyContent: 'center', marginBottom: '1rem' }}
+                                                            >
+                                                                <BarChart3 size={18} />
+                                                                {showStats ? 'Ukryj Statystyki i Wykresy' : 'Pokaż Statystyki i Wykresy'}
+                                                            </button>
+
+                                                            {showStats && (
+                                                                <div style={{ animation: 'fadeIn 0.5s' }}>
+                                                                    <div style={{ display: 'grid', gap: '1rem' }}>
+                                                                        {(() => {
+                                                                            const monthlyStats = getMonthlyStats(student.lessons);
+                                                                            const maxEarnings = Math.max(...monthlyStats.map(s => s.totalEarnings), 1); // Prevent division by zero
+
+                                                                            return monthlyStats.map(stat => {
+                                                                                const percentage = (stat.totalEarnings / maxEarnings) * 100;
+
+                                                                                return (
+                                                                                    <div key={stat.key} style={{ padding: '1rem', background: 'var(--color-bg-surface)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                                                                                            <div>
+                                                                                                <div style={{ fontWeight: 600, textTransform: 'capitalize', color: 'var(--color-text-main)' }}>{stat.monthName}</div>
+                                                                                                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>{stat.totalLessons} lekcji • {stat.totalHours}h</div>
+                                                                                            </div>
+                                                                                            <div style={{ textAlign: 'right' }}>
+                                                                                                <div style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-brand-400)' }}>
+                                                                                                    {stat.totalEarnings} PLN
+                                                                                                </div>
+                                                                                                <button
+                                                                                                    onClick={(e) => {
+                                                                                                        e.stopPropagation();
+                                                                                                        const [year, month] = stat.key.split('-');
+                                                                                                        // Filter lessons for this specific month
+                                                                                                        const monthlyLessons = student.lessons.filter(l => {
+                                                                                                            const d = new Date(l.date);
+                                                                                                            return d.getFullYear() === parseInt(year) && (d.getMonth() + 1) === parseInt(month);
+                                                                                                        });
+                                                                                                        generateStudentReport(student, monthlyLessons);
+                                                                                                    }}
+                                                                                                    className="btn-text"
+                                                                                                    style={{ fontSize: '0.75rem', color: 'var(--color-text-dim)', marginTop: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.25rem', marginLeft: 'auto' }}
+                                                                                                >
+                                                                                                    <Download size={12} /> Raport miesięczny
+                                                                                                </button>
+                                                                                            </div>
+                                                                                        </div>
+
+                                                                                        {/* Visual Bar */}
+                                                                                        <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                                                                                            <div style={{
+                                                                                                width: `${percentage}%`,
+                                                                                                height: '100%',
+                                                                                                background: 'linear-gradient(90deg, var(--color-brand-600), var(--color-brand-400))',
+                                                                                                borderRadius: '3px',
+                                                                                                transition: 'width 1s ease-out'
+                                                                                            }}></div>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                )
+                                                                            })
+                                                                        })()}
+
+                                                                        {getMonthlyStats(student.lessons).length === 0 && (
+                                                                            <p style={{ color: 'var(--color-text-muted)', fontStyle: 'italic', textAlign: 'center' }}>Brak danych do wyświetlenia wykresów.</p>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 ) : (
