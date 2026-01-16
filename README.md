@@ -7,15 +7,29 @@
 
 ## ✨ Kluczowe Funkcje
 
+### 🎓 Panel Ucznia (Nowość!)
+-   **Przyjazne Linki**: Nowy format linków `twoja-apka.pl/Imie-Nazwisko/ID`, który wygląda profesjonalnie i buduje zaufanie.
+-   **Licznik Do Egzaminu**: Motywujący licznik dni pozostałych do egzaminu (np. matury, egzaminu zawodowego).
+-   **Transparentność Finansowa**: Uczeń widzi tylko *rzeczywiste* zaległości (przyszłe lekcje nie są wliczane do długu).
+-   **Zadania Domowe**: Podgląd aktualnych zadań domowych bezpośrednio w panelu.
+-   **Pobieranie Raportów**: Uczeń może samodzielnie pobrać raport PDF ze swoimi postępami.
+
 ### 👥 Zarządzanie Uczniami
 -   **Baza uczniów**: Łatwe dodawanie, edytowanie i usuwanie uczniów.
--   **Karty Ucznia**: Szybki podgląd salda, statusu płatności i danych kontaktowych.
+-   **Egzaminy i Cele**: Możliwość ustawienia daty egzaminu i kwalifikacji dla każdego ucznia.
+-   **Inteligentne Filtrowanie**: Opcja "Pokaż tylko nieopłaconych" ignoruje przyszłe lekcje, skupiając się na realnych długach.
 -   **Szczegółowe Informacje**: Notatki, stawki godzinowe, harmonogram zajęć, numer telefonu.
 
 ### 📅 Śledzenie Lekcji i Płatności
--   **Historia Lekcji**: Rejestrowanie tematów, czasu trwania i cen zajęć.
+-   **Precyzyjny Czas**: Rejestrowanie daty oraz **godziny** rozpoczęcia zajęć.
+-   **Edycja Historii**: Możliwość usuwania błędnie wprowadzonych lekcji z historii (z potwierdzeniem).
 -   **Status Płatności**: Oznaczanie lekcji jako "Opłacone" lub "Nieopłacone" jednym kliknięciem.
 -   **Wizualne Wskaźniki**: Czerwone/zielone odznaki informujące o zaległościach.
+
+### ⚙️ Personalizacja (Nowość!)
+-   **Profil Korepetytora**: Możliwość ustawienia własnego Imienia i Nazwiska.
+-   **Branding w Raportach**: Twoje dane pojawiają się automatycznie w nagłówkach generowanych plików PDF.
+-   **Dynamiczny Nagłówek**: Aplikacja wita Cię Twoim imieniem.
 
 ### 📊 Statystyki i Finanse (Dashboard)
 -   **Podsumowanie Globalne**: Kafelki z liczbą aktywnych uczniów, godzinami tygodniowo oraz łączną kwotą do zapłaty.
@@ -25,7 +39,7 @@
 ### 📄 Raportowanie PDF
 -   **Raporty Indywidualne**: Generowanie historii lekcji dla konkretnego ucznia (wszystkie lub wybrane).
 -   **Raporty Miesięczne (Globalne)**: Jednym kliknięciem pobierz zestawienie wszystkich lekcji ze wszystkich uczniów dla danego miesiąca.
--   **Profesjonalny Wygląd**: Raporty zawierają nagłówek, podsumowanie finansowe oraz czytelną tabelę.
+-   **Profesjonalny Wygląd**: Raporty zawierają Twoje dane, podsumowanie finansowe oraz czytelną tabelę.
 -   **Obsługa Polskich Znaków**: Pełne wsparcie dla fontów (Amiri) i polskich liter (ą, ę, ć...).
 
 ## 🛠️ Technologie

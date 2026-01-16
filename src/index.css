@@ -151,6 +151,24 @@ h4 {
   color: var(--color-text-main);
 }
 
+.btn-text {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-text:hover {
+  background: rgba(255, 255, 255, 0.05);
+  text-decoration: underline;
+}
+
 /* Dashboard Stats */
 .stat-card {
   padding: 1.5rem;

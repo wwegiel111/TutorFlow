@@ -21,7 +21,7 @@ function StatCard({ icon: Icon, label, value, trend }) {
 }
 
 export default function Layout({ children }) {
-    const { students, logout } = useApp();
+    const { students, logout, tutorName, updateTutorName } = useApp();
     const [showStats, setShowStats] = useState(false);
 
     const totalStudents = students.length;
@@ -32,13 +32,17 @@ export default function Layout({ children }) {
 
     students.forEach(s => {
         // Sum fixed weekly hours
-        totalWeeklyHours += (s.weeklyHours || 0);
+        totalWeeklyHours += (Number(s.weeklyHours) || 0);
 
         s.lessons.forEach(l => {
+            // Only count unpaid lessons that are in the past
             if (!l.isPaid) {
-                // Fallback for legacy lessons without price (assume default rate or just 0)
-                const lessonPrice = l.price !== undefined ? l.price : 0;
-                totalUnpaidAmount += lessonPrice;
+                const lessonEndDateTime = new Date(`${l.date}T${l.time || '23:59'}`);
+                if (lessonEndDateTime <= new Date()) {
+                    // Fallback for legacy lessons without price (assume default rate or just 0)
+                    const lessonPrice = l.price !== undefined ? l.price : 0;
+                    totalUnpaidAmount += lessonPrice;
+                }
             }
         })
     });
@@ -51,7 +55,10 @@ export default function Layout({ children }) {
                         <div style={{ background: 'linear-gradient(135deg, var(--color-brand-600), var(--color-brand-400))', padding: '0.5rem', borderRadius: '0.5rem' }}>
                             <GraduationCap size={24} color="white" />
                         </div>
-                        <h1 style={{ fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.025em' }}>TutorFlow</h1>
+                        <div>
+                            <h1 style={{ fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1 }}>{tutorName || 'TutorFlow'}</h1>
+                            <span style={{ fontSize: '0.65rem', color: 'var(--color-text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Believe in progress</span>
+                        </div>
                     </div>
 
                     <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -111,6 +118,19 @@ export default function Layout({ children }) {
                             />
                         </div>
 
+                        {/* Tutor Name Settings */}
+                        <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                            <label style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>Twoje Imię i Nazwisko (do raportów)</label>
+                            <input
+                                type="text"
+                                value={tutorName}
+                                onChange={(e) => updateTutorName(e.target.value)}
+                                placeholder="Np. Jan Kowalski"
+                                className="input-field"
+                                style={{ width: '100%', maxWidth: '300px' }}
+                            />
+                        </div>
+
                         {/* Global Monthly Charts */}
                         <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)', background: 'rgba(15, 23, 42, 0.4)', border: '1px solid rgba(255,255,255,0.05)' }}>
                             <h3 style={{ fontSize: '1rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -125,6 +145,10 @@ export default function Layout({ children }) {
                                     students.forEach(s => {
                                         s.lessons.forEach(l => {
                                             const d = new Date(l.date);
+                                            // Filter out future lessons for statistics
+                                            const lessonEndDateTime = new Date(`${l.date}T${l.time || '23:59'}`);
+                                            if (lessonEndDateTime > new Date()) return;
+
                                             const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
                                             if (!stats[key]) {
                                                 stats[key] = {
@@ -164,7 +188,7 @@ export default function Layout({ children }) {
                                                         <button
                                                             onClick={(e) => {
                                                                 const [year, month] = stat.key.split('-');
-                                                                generateMonthlyReport(students, year, month);
+                                                                generateMonthlyReport(students, year, month, tutorName);
                                                             }}
                                                             className="btn btn-secondary"
                                                             style={{

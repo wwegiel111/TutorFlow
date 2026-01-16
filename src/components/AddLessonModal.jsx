@@ -7,6 +7,7 @@ export default function AddLessonModal({ studentId, onClose }) {
     const student = students.find(s => s.id === studentId);
 
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+    const [time, setTime] = useState(new Date().toTimeString().slice(0, 5));
     const [duration, setDuration] = useState(1);
     const [type, setType] = useState('tutoring');
     const [title, setTitle] = useState('');
@@ -24,6 +25,7 @@ export default function AddLessonModal({ studentId, onClose }) {
         e.preventDefault();
         addLesson(studentId, {
             date,
+            time,
             duration: Number(duration),
             type,
             title: type === 'task' ? title : 'Korepetycje',
@@ -39,7 +41,7 @@ export default function AddLessonModal({ studentId, onClose }) {
                 <h2 style={{ marginBottom: '1.5rem', fontSize: '1.5rem', fontWeight: 700 }}>Dodaj Lekcję</h2>
                 <form onSubmit={handleSubmit}>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 0.7fr 0.7fr', gap: '0.75rem', marginBottom: '1rem' }}>
                         <div className="input-group" style={{ marginBottom: 0 }}>
                             <label className="input-label">Data</label>
                             <input
@@ -47,6 +49,15 @@ export default function AddLessonModal({ studentId, onClose }) {
                                 className="input-field"
                                 value={date}
                                 onChange={e => setDate(e.target.value)}
+                            />
+                        </div>
+                        <div className="input-group" style={{ marginBottom: 0 }}>
+                            <label className="input-label">Godzina</label>
+                            <input
+                                type="time"
+                                className="input-field"
+                                value={time}
+                                onChange={e => setTime(e.target.value)}
                             />
                         </div>
                         <div className="input-group" style={{ marginBottom: 0 }}>

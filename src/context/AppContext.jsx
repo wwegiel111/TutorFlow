@@ -9,6 +9,8 @@ import {
   updateDoc,
   deleteDoc,
   doc,
+  getDoc,
+  setDoc,
   writeBatch
 } from 'firebase/firestore';
 
@@ -18,6 +20,7 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [students, setStudents] = useState([]);
+  const [tutorName, setTutorName] = useState('');
 
   // 1. Monitor Auth State
   useEffect(() => {
@@ -28,12 +31,99 @@ export function AppProvider({ children }) {
     return () => unsubscribe();
   }, []);
 
+  // Function to check and generate lessons for the next 28 days (4 weeks)
+  const checkAndGenerateLessons = async (currentStudents, userId) => {
+    if (!currentStudents) return;
+
+    // We will generate lessons for the next 14 days (2 weeks) to populate the calendar
+    const DAYS_TO_GENERATE = 14;
+    const now = new Date();
+
+    // Create a map of existing lessons to avoid duplicates efficiently
+    const existingLessonKeys = new Set();
+    currentStudents.forEach(s => {
+      s.lessons?.forEach(l => {
+        existingLessonKeys.add(`${s.id}-${l.date}-${l.time}`);
+      });
+    });
+
+    const updates = [];
+
+    for (const s of currentStudents) {
+      if (!s.recurringSchedule || !Array.isArray(s.recurringSchedule) || s.recurringSchedule.length === 0) continue;
+
+      const newLessons = [];
+      const studentExistingKeys = new Set(); // track keys for this student in this run
+
+      for (let i = 0; i < DAYS_TO_GENERATE; i++) {
+        const targetDate = new Date();
+        targetDate.setDate(now.getDate() + i);
+
+        const year = targetDate.getFullYear();
+        const month = String(targetDate.getMonth() + 1).padStart(2, '0');
+        const day = String(targetDate.getDate()).padStart(2, '0');
+        const dateStr = `${year}-${month}-${day}`;
+
+        const dayOfWeekStr = String(targetDate.getDay()); // 0-6
+
+        const dailySchedules = s.recurringSchedule.filter(sched => String(sched.dayOfWeek) === dayOfWeekStr);
+
+        for (const schedule of dailySchedules) {
+          const lessonKey = `${s.id}-${dateStr}-${schedule.time}`;
+
+          if (existingLessonKeys.has(lessonKey) || studentExistingKeys.has(lessonKey)) {
+            continue;
+          }
+
+          const newLesson = {
+            id: crypto.randomUUID(),
+            createdAt: new Date().toISOString(),
+            date: dateStr,
+            time: schedule.time,
+            duration: Number(schedule.duration) || 1,
+            price: (s.hourlyRate || 0) * (Number(schedule.duration) || 1),
+            type: 'cyclic',
+            title: 'Zajęcia cykliczne',
+            isPaid: false,
+            status: 'planned'
+          };
+
+          newLessons.push(newLesson);
+          studentExistingKeys.add(lessonKey);
+        }
+      }
+
+      if (newLessons.length > 0) {
+        updates.push({ studentId: s.id, allLessons: [...newLessons, ...(s.lessons || [])] });
+      }
+    }
+
+    // Execute updates
+    for (const update of updates) {
+      try {
+        const studentRef = doc(db, 'users', userId, 'students', update.studentId);
+        await updateDoc(studentRef, { lessons: update.allLessons });
+        console.log(`Auto-generated lessons for student ${update.studentId}`);
+      } catch (e) {
+        console.error("Error batch updating lessons:", e);
+      }
+    }
+  };
+
   // 2. Sync Data from Firestore (when logged in)
   useEffect(() => {
     if (!user) {
       setStudents([]);
+      setTutorName('');
       return;
     }
+
+    // Fetch Tutor Profile
+    getDoc(doc(db, 'users', user.uid)).then(docSnap => {
+      if (docSnap.exists()) {
+        setTutorName(docSnap.data().tutorName || '');
+      }
+    });
 
     const q = query(collection(db, 'users', user.uid, 'students'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -41,18 +131,19 @@ export function AppProvider({ children }) {
         id: doc.id,
         ...doc.data()
       }));
-      // Sort by creation time if needed, currently just by array order
-      // Using createdAt string might be good to sort by
       studentData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
       setStudents(studentData);
 
       // MIGRATION CHECK:
-      // If we have local data but Firestore is empty (first login), migrate.
-      // Or simply: check if we have local data, if so, upload and clear.
       const localData = localStorage.getItem('tutpayments_students');
       if (localData && studentData.length === 0) {
         migrateLocalData(JSON.parse(localData), user.uid);
+      }
+
+      // Trigger generation after loading students
+      if (studentData.length > 0) {
+        checkAndGenerateLessons(studentData, user.uid);
       }
     });
 
@@ -63,17 +154,13 @@ export function AppProvider({ children }) {
     try {
       const batch = writeBatch(db);
       localStudents.forEach(student => {
-        // Create a new ref for each student
         const docRef = doc(collection(db, 'users', userId, 'students'));
-        // Remove the old ID to let Firestore generate (or keep it but docRef needs it)
-        // We'll let Firestore generate ID for doc, and store old ID if needed, 
-        // but easier to just spread data and let docRef be the ID source.
         const { id, ...data } = student;
         batch.set(docRef, { ...data, createdAt: student.createdAt || new Date().toISOString() });
       });
       await batch.commit();
       console.log("Migration successful!");
-      localStorage.removeItem('tutpayments_students'); // Clear local after success
+      localStorage.removeItem('tutpayments_students');
     } catch (e) {
       console.error("Migration failed:", e);
     }
@@ -145,6 +232,24 @@ export function AppProvider({ children }) {
     await updateDoc(studentRef, { lessons: updatedLessons });
   };
 
+  const updateTutorName = async (name) => {
+    if (!user) return;
+    setTutorName(name); // Valid optimistic update
+    const userRef = doc(db, 'users', user.uid);
+    await setDoc(userRef, { tutorName: name }, { merge: true });
+  };
+
+  const deleteLesson = async (studentId, lessonId) => {
+    if (!user) return;
+    const student = students.find(s => s.id === studentId);
+    if (!student) return;
+
+    const updatedLessons = student.lessons.filter(lesson => lesson.id !== lessonId);
+
+    const studentRef = doc(db, 'users', user.uid, 'students', studentId);
+    await updateDoc(studentRef, { lessons: updatedLessons });
+  };
+
   const logout = () => signOut(auth);
 
   const value = {
@@ -156,6 +261,10 @@ export function AppProvider({ children }) {
     deleteStudent,
     addLesson,
     togglePaymentStatus,
+
+    deleteLesson,
+    tutorName,
+    updateTutorName,
     logout
   };
 

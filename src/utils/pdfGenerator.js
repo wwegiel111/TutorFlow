@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-export const generateStudentReport = async (student, filteredLessons = null) => {
+export const generateStudentReport = async (student, filteredLessons = null, tutorName = '') => {
     try {
         const doc = new jsPDF();
 
@@ -52,8 +52,9 @@ export const generateStudentReport = async (student, filteredLessons = null) => 
 
         // -- HEADER --
         doc.setFontSize(22);
+        doc.setFontSize(22);
         doc.setTextColor(...primaryColor);
-        doc.text("Wiktor Węgiel - Korepetycje Informatyka", 14, 20);
+        doc.text(tutorName || "TutorFlow", 14, 20);
 
         doc.setFontSize(10);
         doc.setTextColor(...lightText);
@@ -124,7 +125,7 @@ export const generateStudentReport = async (student, filteredLessons = null) => 
                 timeStr = `${parseFloat(hours.toFixed(2))} godz.`;
             }
 
-            const topic = lesson.topic || 'Korepetycje informatyka'; // Fixed default topic
+            const topic = lesson.title || lesson.topic || 'Korepetycje informatyka'; // Use title first, then topic fallback
 
             const lessonData = [
                 new Date(lesson.date).toLocaleDateString('pl-PL'),
@@ -167,7 +168,7 @@ export const generateStudentReport = async (student, filteredLessons = null) => 
     }
 };
 
-export const generateMonthlyReport = async (students, year, month) => {
+export const generateMonthlyReport = async (students, year, month, tutorName = '') => {
     try {
         const doc = new jsPDF();
 
@@ -219,8 +220,9 @@ export const generateMonthlyReport = async (students, year, month) => {
 
         // Header
         doc.setFontSize(22);
+        doc.setFontSize(22);
         doc.setTextColor(...primaryColor);
-        doc.text("Wiktor Węgiel - Raport Miesięczny", 14, 20);
+        doc.text(`${tutorName || 'TutorFlow'} - Raport Miesięczny`, 14, 20);
 
         const monthName = new Date(year, month - 1).toLocaleString('pl-PL', { month: 'long', year: 'numeric' });
 
@@ -256,7 +258,7 @@ export const generateMonthlyReport = async (students, year, month) => {
                 return [
                     new Date(l.date).toLocaleDateString('pl-PL'),
                     l.studentName,
-                    l.topic || 'Korepetycje',
+                    l.title || l.topic || 'Korepetycje',
                     timeStr,
                     `${l.price || 0} PLN`,
                     l.isPaid ? "Opłacona" : "Nieopłacona"
