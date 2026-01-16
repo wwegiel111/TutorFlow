@@ -2,8 +2,8 @@
 
 **TutorFlow** to nowoczesna, profesjonalna aplikacja webowa do zarządzania korepetycjami, śledzenia płatności oraz generowania raportów. Zaprojektowana z myślą o estetyce (Dark Mode, Glassmorphism) i funkcjonalności, pomaga utrzymać porządek w finansach i harmonogramie.
 
-![TutorFlow Dashboard](https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=1000&ixlib=rb-4.0.3)
-*(Miejsce na zrzut ekranu aplikacji)*
+![TutorFlow Dashboard](/dashboard.png)
+
 
 ## ✨ Kluczowe Funkcje
 
