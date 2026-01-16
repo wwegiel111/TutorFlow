@@ -85,4 +85,4 @@ Aplikacja wykorzystuje paletę "Premium Dark":
 
 ---
 
-© 2026 TutorFlow. Created by Wikamp AI.
+© 2026 TutorFlow. Created by Wiktor Węgiel.
